@@ -1,0 +1,94 @@
+body, #root {
+  overflow: visible;
+  position: static;
+}
+
+.animated-banner {
+  position: relative;
+  background-image: url('images/pexels-wendy-wei-1190297.jpg');
+  background-size: cover;
+  background-position: center;
+  overflow: hidden;
+}
+
+.bread-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(270deg, #bc7c26, #214c9a, #ffc273);
+  background-size: 400% 400%;
+  animation: gradientMove 5s ease infinite;
+  opacity: 0.7; /* Optional: adjust based on visibility */
+  z-index: 0;
+}
+
+.breadcrumb-content {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes gradientMove {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.custom-bullet-list {
+  list-style-type: disc;
+  padding-left: 1.5em;
+}
+
+.custom-bullet-list li {
+  margin-bottom: 0.8em;
+  font-size: 1.1em;
+}
+
+.custom-bullet-list li::marker {
+  color: #000;
+  font-size: 2em;
+}
+
+
+/* Error Boundary full screen centered style */
+.error-boundary {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #fff; /* or any brand color or dark background */
+  color:  #f49b00;;
+  display: flex;
+  flex-direction: column;
+  justify-content: center; /* vertical center */
+  align-items: center;     /* horizontal center */
+  text-align: center;
+  z-index: 9999;
+  padding: 2rem;
+}
+
+.error-boundary h1 {
+  font-size: 2.5rem;
+  margin-bottom: 1rem;
+}
+
+.error-boundary p {
+  font-size: 1.2rem;
+  margin-bottom: 1.5rem;
+  max-width: 500px; /* keep text nicely wrapped */
+}
+
+.error-boundary .nir-btn {
+  background: #fff;
+  color: #f49b00;
+  padding: 0.6rem 1.2rem;
+  text-decoration: none;
+  border-radius: 4px;
+  font-weight: 600;
+  display: inline-block;
+  margin-top: 0.5rem;
+}
+
+.error-boundary .nir-btn:hover {
+  background: #ddd;
+  color: #f49b00;
+}

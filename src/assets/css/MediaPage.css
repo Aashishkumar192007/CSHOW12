@@ -1,0 +1,56 @@
+.flipbook-open {
+  overflow: hidden;
+}
+
+.flipbook-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #000000e0;
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.flipbook-wrapper {
+  position: relative;
+  width: 55%;
+  height: auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.flipbook {
+  box-shadow: 0 0 15px rgba(0, 0, 0, 0.4);
+  background: white;
+  border-radius: 8px;
+}
+
+.page {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.page img {
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+.close-btn {
+  position: absolute;
+  top: 20px;
+  right: 30px;
+  font-size: 2rem;
+  background: transparent;
+  border: none;
+  color: white;
+  z-index: 1001;
+  cursor: pointer;
+}
+
