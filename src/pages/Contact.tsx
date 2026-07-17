@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { toast, ToastContainer } from 'react-toastify';
 import { Banner } from '../components/Banner/banner';
+import { API_HOST } from '../host';
 
 
 export const ContactUs = () => {
@@ -24,7 +25,7 @@ const handleSubmit = async (e: { preventDefault: () => void; }) => {
   const toastId = toast.loading('Sending...'); // show loading toast
 
   try {
-    const response = await fetch('http://localhost:5000/api/contact', {   
+    const response = await fetch(`${API_HOST}/api/contact`, {   
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(formData)

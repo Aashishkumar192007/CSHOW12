@@ -1,0 +1,99 @@
+{
+  "events": [
+    {
+      "id": "mumbai-before-the-vows-2026",
+      "_id": "mumbai-before-the-vows-2026",
+      "title": "Mumbai - Before The Vows",
+      "coverImage": "/images/EventSchedule/event.png.jpeg",
+      "description": "At Creativeshowz, Before The Vows is designed to create meaningful conversations around relationships, communication, emotional understanding, and premarital counseling.",
+      "keyFactors": [
+        "Relationship Communication & Alignment",
+        "Financial Planning Before Marriage",
+        "Emotional Intelligence & Conflict Resolution",
+        "Interactive Q&A with Certified Counselors"
+      ],
+      "date": "30 May 2026",
+      "time": "11:00 AM - 12:15 PM",
+      "venue": "The Taj Mahal Palace, Mumbai",
+      "speakers": [
+        { "name": "Dr. Neha Sharma", "role": "Relationship Psychologist", "image": "/testi-logo.png" },
+        { "name": "Rohan & Anjali Mehta", "role": "Guest Keynote Speakers", "image": "/testi-logo.png" }
+      ],
+      "bgClass": "bg-theme",
+      "locations": ["Mumbai", "The Taj Mahal Palace"]
+    },
+    {
+      "id": "hyderabad-before-the-vows-2026",
+      "_id": "hyderabad-before-the-vows-2026",
+      "title": "Hyderabad - Before The Vows",
+      "coverImage": "/images/EventSchedule/event1.png.jpeg",
+      "description": "An exclusive conversation forum designed for modern couples around communication, relationship dynamics, and premarital guidance.",
+      "keyFactors": [
+        "Building Strong Foundations for Modern Marriage",
+        "Understanding Family & Cultural Expectations",
+        "Stress Management during Wedding Planning",
+        "Expert Panel Discussion"
+      ],
+      "date": "10 June 2026",
+      "time": "11:00 AM - 12:15 PM",
+      "venue": "Taj Falaknuma Palace, Hyderabad",
+      "speakers": [
+        { "name": "Aashish Kumar", "role": "Lead Host & Facilitator", "image": "/testi-logo.png" },
+        { "name": "Priya Nair", "role": "Wellness & Relationship Coach", "image": "/testi-logo.png" }
+      ],
+      "bgClass": "bg-theme1",
+      "locations": ["Hyderabad", "Taj Falaknuma Palace"]
+    },
+    {
+      "id": "gandc-2026",
+      "_id": "gandc-2026",
+      "title": "Glamour & Connections 2.0 - International Wedding Summit",
+      "coverImage": "/images/summit_poster.jpg",
+      "description": "The most prestigious gathering of global wedding leaders, luxury planners, hospitality icons, and award nominees in the Indian Luxury Wedding ecosystem.",
+      "keyFactors": [
+        "International Luxury Wedding Trends 2026-2027",
+        "Destination Wedding Hospitality Leadership",
+        "Excellence Awards Gala & Networking Lounge",
+        "Visionary Masterclasses by Global Tastemakers"
+      ],
+      "date": "7 September 2026",
+      "time": "09:30 AM - 08:00 PM",
+      "venue": "Fairmont, Mumbai",
+      "speakers": [
+        { "name": "Vikram Aditya Singhania", "role": "Managing Director, Royal Heritage Planners", "image": "/testi-logo.png" },
+        { "name": "Elena Rostova", "role": "International Celebrity Wedding Designer", "image": "/testi-logo.png" }
+      ],
+      "bgClass": "bg-theme",
+      "locations": ["Mumbai", "Fairmont Hotel"]
+    }
+  ],
+  "registrations": [
+    {
+      "id": "G&C2026-INIT-TEST",
+      "type": "summit",
+      "tier": "Till 31st July - ₹40,000 / $417",
+      "stayOption": "with_stay",
+      "fullName": "Vikram Aditya Singhania",
+      "email": "vikram.singhania@royalweddings.in",
+      "phone": "+91 98200 11223",
+      "company": "Royal Heritage Planners Pvt Ltd",
+      "designation": "Managing Director",
+      "category": "Indian Luxury Wedding Planners",
+      "transactionId": "SBI-UPI-892345678912",
+      "notes": "Sample registration generated on initial DB creation.",
+      "status": "Verified",
+      "submittedAt": "7/17/2026, 11:30:00 AM"
+    }
+  ],
+  "contacts": [
+    {
+      "id": 1,
+      "first_name": "Aashish",
+      "email": "aashish@creativeshowz.com",
+      "phone": "+91 81306 55455",
+      "subject": "Initial Setup",
+      "comments": "Database initialized successfully.",
+      "createdAt": "2026-07-17T06:00:00.000Z"
+    }
+  ]
+}

@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "server": "node backend/server.js",
+    "init-db": "node backend/init-db.js",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview"

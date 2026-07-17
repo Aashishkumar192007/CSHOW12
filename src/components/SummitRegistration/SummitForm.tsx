@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
+import { API_HOST } from '../../host';
 import './summit-theme.css';
 
 export const SummitForm: React.FC = () => {
@@ -92,7 +93,7 @@ export const SummitForm: React.FC = () => {
     localStorage.setItem('creativeshowz_summit_registrations', JSON.stringify(updatedRegistrations));
 
     try {
-      await fetch('http://localhost:5000/api/register', {
+      await fetch(`${API_HOST}/api/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newEntry),

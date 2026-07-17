@@ -3,6 +3,7 @@ import { useLocation, Link } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 import { Banner } from '../components/Banner/banner';
 import { SummitForm } from '../components/SummitRegistration/SummitForm';
+import { API_HOST } from '../host';
 
 export const Register: React.FC = () => {
   const location = useLocation();
@@ -52,7 +53,7 @@ export const Register: React.FC = () => {
 
     try {
       // Attempt backend call
-      await fetch('http://localhost:5000/api/register', {
+      await fetch(`${API_HOST}/api/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData)

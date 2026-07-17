@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Banner } from '../components/Banner/banner';
-import host from '../host';
+import host, { API_HOST } from '../host';
 
 interface Speaker {
   name: string;
@@ -29,7 +29,7 @@ export const EventDetail: React.FC = () => {
   useEffect(() => {
     const fetchEvent = async () => {
       try {
-        const res = await fetch(`http://localhost:5000/api/showevents/${id}`);
+        const res = await fetch(`${API_HOST}/api/showevents/${id}`);
         if (!res.ok) throw new Error('Failed to fetch event');
         const data = await res.json();
         setEvent(data);

@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Banner } from '../components/Banner/banner';
 import { useAnimatedHeadline } from '../components/Animate_HeadLine/AnimateHeadline';
 import { toast, ToastContainer } from 'react-toastify';
+import { API_HOST } from '../host';
 
 const faqData = [
   { question: 'What is Creativeshowz?', answer: 'Creativeshowz is a luxury wedding intelligence and experience brand, offering bespoke destination wedding planning, curated media, elite industry networking, and pre-marital counseling for discerning clients seeking unforgettable celebrations.' },  
@@ -48,7 +49,7 @@ const handleSubmit = async (e: React.FormEvent) => {
   const toastId = toast.loading('Sending...');
 
   try {
-    const response = await fetch('http://localhost:5000/api/contact', {
+    const response = await fetch(`${API_HOST}/api/contact`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
