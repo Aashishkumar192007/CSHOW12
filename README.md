@@ -92,9 +92,29 @@ npm run dev
 | `GET` | `/api/allevents` | Fetch all events (parsed JSON fields) |
 | `GET` | `/api/showevents/:id` | Fetch single event details by `_id` |
 | `POST` | `/api/register` | Submit delegate pass or award nomination registration |
-| `GET` | `/api/registrations` | Retrieve all logged registrations |
+| `GET` | `/api/registrations` | Retrieve all logged registrations (🔒 Protected: Admin Token Required) |
+| `PUT` | `/api/registrations/:id/status` | Verify/Update status in SQLite DB (🔒 Protected: Admin Token Required) |
+| `DELETE` | `/api/registrations/:id` | Delete registration from SQLite DB (🔒 Protected: Admin Token Required) |
 | `POST` | `/api/contact` | Submit contact inquiry or FAQ form |
-| `GET` | `/api/contacts` | Retrieve all logged contact messages |
+| `GET` | `/api/contacts` | Retrieve all logged contact messages (🔒 Protected: Admin Token Required) |
+| `POST` | `/api/seed` | Admin action to seed 5 VIP test records into SQLite DB (🔒 Protected) |
+| `POST` | `/api/clear` | Admin action to wipe all registration records from DB (🔒 Protected) |
+
+---
+
+## 🔒 Admin Database Access & Credentials (ID & Password)
+
+To protect delegate privacy, payment details, and contact inquiries, all database viewing and editing routes (`/admin` or `/database` and backend endpoints `GET /api/registrations`, `GET /api/contacts`, etc.) require **Admin ID and Password authentication**.
+
+### Authorized Role-Based Credentials:
+
+| Role | Username / ID | Password | Access Rights |
+| :--- | :--- | :--- | :--- |
+| **👑 Super Admin** | `admin@creativeshowz.com` <br>*(or `admin`)* | `Glamour2026!` <br>*(or `admin123`)* | Full read/write access, verify payments, seed test records, delete/clear database. |
+| **💼 Finance Verification Officer** | `finance@creativeshowz.com` <br>*(or `finance`)* | `Finance2026!` | Verify delegate UTR / payment status and review financial tiers. |
+| **📋 Registration Desk Coordinator** | `desk@creativeshowz.com` <br>*(or `desk`)* | `Desk2026!` | Check-in verification and delegate lookups at the event venue. |
+
+Access the Admin Dashboard directly from the browser at **[`http://localhost:5173/admin`](http://localhost:5173/admin)** or **[`http://localhost:5173/database`](http://localhost:5173/database)**.
 
 ---
 

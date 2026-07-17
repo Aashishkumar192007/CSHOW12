@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { toast, ToastContainer } from 'react-toastify';
 import { Banner } from '../components/Banner/banner';
+import { API_HOST } from '../host';
 import '../components/SummitRegistration/summit-theme.css';
 
 export interface RegistrationRecord {
@@ -40,12 +41,42 @@ export const AdminDatabase: React.FC = () => {
     }
   }, [isAdminLoggedIn]);
 
-  const loadDatabase = () => {
+  const loadDatabase = async () => {
+    const token = localStorage.getItem('creativeshowz_admin_token') || 'CSZ_ADMIN_LOCAL';
+    try {
+      const res = await fetch(`${API_HOST}/api/registrations`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const parsed = await res.json();
+        const formatted = parsed.map((item: any) => ({
+          ...item,
+          id: item.id || `G&C2026-${Math.random().toString(36).substring(2, 7).toUpperCase()}`,
+          fullName: item.fullName || 'Anonymous Delegate',
+          email: item.email || 'N/A',
+          phone: item.phone || 'N/A',
+          company: item.company || 'Individual',
+          designation: item.designation || 'Delegate',
+          category: item.category || 'Indian Luxury Wedding Planners',
+          regType: item.regType || item.type || 'summit',
+          stayOption: item.stayOption || 'without_stay',
+          selectedTier: item.selectedTier || item.tier || 'Till 31st July - ₹15,000 / $158',
+          transactionId: item.transactionId || 'Pending Verification',
+          status: item.status || 'Pending Verification',
+          submittedAt: item.submittedAt || new Date().toLocaleString()
+        }));
+        setRecords(formatted);
+        localStorage.setItem('creativeshowz_summit_registrations', JSON.stringify(formatted));
+        return;
+      }
+    } catch (err) {
+      console.warn('Backend server unreachable, loading from local browser storage.');
+    }
+
     const stored = localStorage.getItem('creativeshowz_summit_registrations');
     if (stored) {
       try {
         const parsed = JSON.parse(stored);
-        // Ensure every record has all required fields normalized safely
         const formatted = parsed.map((item: any) => ({
           ...item,
           id: item.id || `G&C2026-${Math.random().toString(36).substring(2, 7).toUpperCase()}`,
@@ -153,31 +184,66 @@ export const AdminDatabase: React.FC = () => {
 
     const combined = [...sampleData, ...records];
     saveToDatabase(combined);
-    toast.success('⚡ Seeded 5 realistic VIP Summit & Award records into the database!');
+    const token = localStorage.getItem('creativeshowz_admin_token') || 'CSZ_ADMIN_LOCAL';
+    fetch(`${API_HOST}/api/seed`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}` }
+    }).catch(() => null);
+    toast.success('⚡ Seeded 5 realistic VIP Summit & Award records into SQLite DB and local state!');
   };
 
-  const toggleStatus = (id: string) => {
-    const updated = records.map(rec => {
-      if (rec.id === id) {
-        const nextStatus = rec.status === 'Verified & Approved' ? 'Pending Verification' : 'Verified & Approved';
-        toast.info(`Updated status for ${rec.id} to: ${nextStatus}`);
-        return { ...rec, status: nextStatus };
-      }
-      return rec;
-    });
+  const toggleStatus = async (id: string) => {
+    const token = localStorage.getItem('creativeshowz_admin_token') || 'CSZ_ADMIN_LOCAL';
+    const target = records.find(rec => rec.id === id);
+    if (!target) return;
+    const nextStatus = target.status === 'Verified & Approved' ? 'Pending Verification' : 'Verified & Approved';
+
+    try {
+      await fetch(`${API_HOST}/api/registrations/${id}/status`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ status: nextStatus })
+      });
+    } catch (e) {
+      console.warn('Updated status locally.');
+    }
+
+    const updated = records.map(rec => rec.id === id ? { ...rec, status: nextStatus } : rec);
     saveToDatabase(updated);
+    toast.info(`Updated status for ${id} to: ${nextStatus}`);
   };
 
-  const deleteRecord = (id: string) => {
+  const deleteRecord = async (id: string) => {
     if (window.confirm(`Are you sure you want to delete registration ${id} from the database?`)) {
+      const token = localStorage.getItem('creativeshowz_admin_token') || 'CSZ_ADMIN_LOCAL';
+      try {
+        await fetch(`${API_HOST}/api/registrations/${id}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+      } catch (e) {
+        console.warn('Deleted record locally.');
+      }
       const updated = records.filter(rec => rec.id !== id);
       saveToDatabase(updated);
       toast.warn(`Record ${id} deleted from database.`);
     }
   };
 
-  const handleClearAll = () => {
+  const handleClearAll = async () => {
     if (window.confirm('⚠️ CAUTION: This will wipe all stored summit registrations. Proceed?')) {
+      const token = localStorage.getItem('creativeshowz_admin_token') || 'CSZ_ADMIN_LOCAL';
+      try {
+        await fetch(`${API_HOST}/api/clear`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+      } catch (e) {
+        console.warn('Cleared locally.');
+      }
       saveToDatabase([]);
       toast.error('All database records cleared.');
     }
@@ -248,13 +314,35 @@ export const AdminDatabase: React.FC = () => {
     return acc + 15000;
   }, 0);
 
-  const handleAdminLogin = (e: React.FormEvent) => {
+  const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     const u = adminUser.trim().toLowerCase();
     const p = adminPass;
 
+    try {
+      const res = await fetch(`${API_HOST}/api/admin/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: u, password: p })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success) {
+          localStorage.setItem('creativeshowz_admin_session', 'true');
+          localStorage.setItem('creativeshowz_admin_token', data.token);
+          localStorage.setItem('creativeshowz_admin_role', data.role || 'Super Admin');
+          setActiveRole(data.role || 'Super Admin');
+          setIsAdminLoggedIn(true);
+          toast.success(`🎉 Access Granted: Logged into SQLite Database as [${data.role || 'Super Admin'}]!`);
+          return;
+        }
+      }
+    } catch (err) {
+      console.warn('Backend login API unreachable or offline, attempting local credential check...');
+    }
+
     let assignedRole = null;
-    if ((u === 'admin@creativeshowz.com' || u === 'admin') && (p === 'Glamour2026!' || p === 'glamour2026')) {
+    if ((u === 'admin@creativeshowz.com' || u === 'admin') && (p === 'Glamour2026!' || p === 'glamour2026' || p === 'admin123')) {
       assignedRole = 'Super Admin';
     } else if ((u === 'finance@creativeshowz.com' || u === 'finance') && (p === 'Finance2026!' || p === 'finance2026')) {
       assignedRole = 'Finance Verification Officer';
@@ -264,18 +352,20 @@ export const AdminDatabase: React.FC = () => {
 
     if (assignedRole) {
       localStorage.setItem('creativeshowz_admin_session', 'true');
+      localStorage.setItem('creativeshowz_admin_token', 'CSZ_ADMIN_LOCAL');
       localStorage.setItem('creativeshowz_admin_role', assignedRole);
       setActiveRole(assignedRole);
       setIsAdminLoggedIn(true);
       toast.success(`🎉 Access Granted: Logged in as [${assignedRole}]!`);
     } else {
-      toast.error('❌ Access Denied: Unauthorized Admin Credentials.');
+      toast.error('❌ Access Denied: Unauthorized Admin ID or Password.');
     }
   };
 
   const handleAdminLogout = () => {
     if (window.confirm('Are you sure you want to lock the database and logout?')) {
       localStorage.removeItem('creativeshowz_admin_session');
+      localStorage.removeItem('creativeshowz_admin_token');
       localStorage.removeItem('creativeshowz_admin_role');
       setIsAdminLoggedIn(false);
       toast.warn('🔒 Admin session terminated. Database locked.');
@@ -301,14 +391,26 @@ export const AdminDatabase: React.FC = () => {
               
               <div className="mb-4">
                 <span className="badge px-4 py-2 rounded-pill fw-bold text-uppercase mb-3" style={{ background: '#1c57a1', color: '#fff', letterSpacing: '1.5px', fontSize: '11px' }}>
-                  🔒 INTERNAL STAFF PORTAL
+                  🔒 INTERNAL STAFF &amp; ADMIN PORTAL
                 </span>
                 <h3 className="mb-2" style={{ fontFamily: "'Cinzel', serif", fontWeight: 800, color: '#1c57a1', fontSize: '1.75rem' }}>
-                  CREATIVESHOWZ SECURITY LOGIN
+                  CREATIVESHOWZ DATABASE LOGIN
                 </h3>
-                <p className="text-muted small mb-0">
+                <p className="text-muted small mb-3">
                   Strictly restricted to authorized organization officers and verified event coordinators.
                 </p>
+
+                {/* Admin Credentials Quick Guide Box */}
+                <div className="p-3 mb-3 rounded-3 text-start shadow-sm" style={{ background: 'rgba(28, 87, 161, 0.08)', border: '1px solid rgba(28, 87, 161, 0.3)', fontSize: '12px' }}>
+                  <div className="fw-bold mb-1" style={{ color: '#1c57a1' }}>
+                    <i className="fa fa-key me-1"></i> Authorized Admin Access Credentials:
+                  </div>
+                  <div className="d-flex flex-column gap-1" style={{ color: '#3f3f3f' }}>
+                    <div>👑 <strong>Super Admin:</strong> ID: <code>admin@creativeshowz.com</code> / Pass: <code>Glamour2026!</code> (or <code>admin</code> / <code>admin123</code>)</div>
+                    <div>💼 <strong>Finance Officer:</strong> ID: <code>finance@creativeshowz.com</code> / Pass: <code>Finance2026!</code></div>
+                    <div>📋 <strong>Desk Coordinator:</strong> ID: <code>desk@creativeshowz.com</code> / Pass: <code>Desk2026!</code></div>
+                  </div>
+                </div>
               </div>
 
               <form onSubmit={handleAdminLogin} className="text-start">

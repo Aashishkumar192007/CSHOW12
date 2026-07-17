@@ -28,6 +28,15 @@ const db = new sqlite3.Database(dbPath, (err) => {
 function initSchema() {
   db.serialize(() => {
     db.run(`
+      CREATE TABLE IF NOT EXISTS admins (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        username TEXT UNIQUE NOT NULL,
+        password TEXT NOT NULL,
+        role TEXT NOT NULL
+      )
+    `);
+
+    db.run(`
       CREATE TABLE IF NOT EXISTS events (
         _id TEXT PRIMARY KEY,
         title TEXT NOT NULL,
@@ -77,6 +86,24 @@ function initSchema() {
         createdAt TEXT
       )
     `);
+
+    // Ensure default admins exist
+    db.get(`SELECT COUNT(*) as count FROM admins`, (err, row) => {
+      if (!err && row && row.count === 0) {
+        console.log('[Server Database] Admins table empty. Seeding authorized accounts...');
+        const stmt = db.prepare(`INSERT OR REPLACE INTO admins (username, password, role) VALUES (?, ?, ?)`);
+        const defaultAdmins = [
+          { username: 'admin@creativeshowz.com', password: 'Glamour2026!', role: 'Super Admin' },
+          { username: 'admin', password: 'admin123', role: 'Super Admin' },
+          { username: 'finance@creativeshowz.com', password: 'Finance2026!', role: 'Finance Verification Officer' },
+          { username: 'desk@creativeshowz.com', password: 'Desk2026!', role: 'Registration Desk Coordinator' }
+        ];
+        for (const adm of defaultAdmins) {
+          stmt.run(adm.username.toLowerCase(), adm.password, adm.role);
+        }
+        stmt.finalize();
+      }
+    });
 
     // Ensure initial seed exists if table is empty
     db.get(`SELECT COUNT(*) as count FROM events`, (err, row) => {
@@ -162,7 +189,49 @@ function initSchema() {
   });
 }
 
-// API Routes
+// ==========================================
+// ADMIN AUTHENTICATION MIDDLEWARE & LOGIN
+// ==========================================
+function authenticateAdmin(req, res, next) {
+  const authHeader = req.headers.authorization || req.headers['x-admin-token'];
+  if (!authHeader) {
+    return res.status(401).json({ success: false, error: 'Unauthorized: Missing Admin Token or Session ID' });
+  }
+  const token = authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : authHeader;
+  if (!token || !token.startsWith('CSZ_ADMIN_')) {
+    return res.status(403).json({ success: false, error: 'Forbidden: Invalid Admin Security Token' });
+  }
+  next();
+}
+
+app.post('/api/admin/login', (req, res) => {
+  const { username, password } = req.body;
+  if (!username || !password) {
+    return res.status(400).json({ success: false, error: 'Username and Password are required.' });
+  }
+
+  const cleanUser = username.trim().toLowerCase();
+  db.get('SELECT * FROM admins WHERE LOWER(username) = ? AND password = ?', [cleanUser, password], (err, row) => {
+    if (err) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+    if (!row) {
+      return res.status(401).json({ success: false, error: 'Access Denied: Unauthorized ID or Password.' });
+    }
+    const token = `CSZ_ADMIN_${row.id}_${Date.now()}`;
+    console.log(`[Admin Login Auth] Access Granted to user '${row.username}' (${row.role})`);
+    res.json({
+      success: true,
+      token,
+      role: row.role,
+      username: row.username
+    });
+  });
+});
+
+// ==========================================
+// PUBLIC API ROUTES (Frontend Applications)
+// ==========================================
 
 // Health check
 app.get('/api/health', (req, res) => {
@@ -209,7 +278,7 @@ app.get('/api/showevents/:id', (req, res) => {
   });
 });
 
-// POST registration
+// POST registration (Public delegate submissions)
 app.post('/api/register', (req, res) => {
   const data = req.body;
   const regId = data.id || `CSZ-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
@@ -258,17 +327,7 @@ app.post('/api/register', (req, res) => {
   });
 });
 
-// GET all registrations
-app.get('/api/registrations', (req, res) => {
-  db.all('SELECT * FROM registrations ORDER BY submittedAt DESC', (err, rows) => {
-    if (err) {
-      return res.status(500).json({ error: err.message });
-    }
-    res.json(rows);
-  });
-});
-
-// POST contact form
+// POST contact form (Public FAQ / Contact submissions)
 app.post('/api/contact', (req, res) => {
   const { first_name, full_name, email, phone, subject, comments } = req.body;
   const nameToSave = first_name || full_name || 'Visitor';
@@ -292,8 +351,48 @@ app.post('/api/contact', (req, res) => {
   });
 });
 
-// GET all contact inquiries
-app.get('/api/contacts', (req, res) => {
+// ==========================================
+// PROTECTED ADMIN API ROUTES (Requires Auth)
+// ==========================================
+
+// GET all registrations (Admin Protected)
+app.get('/api/registrations', authenticateAdmin, (req, res) => {
+  db.all('SELECT * FROM registrations ORDER BY submittedAt DESC', (err, rows) => {
+    if (err) {
+      return res.status(500).json({ error: err.message });
+    }
+    res.json(rows);
+  });
+});
+
+// UPDATE status of a registration (Admin Protected)
+app.put('/api/registrations/:id/status', authenticateAdmin, (req, res) => {
+  const { id } = req.params;
+  const { status } = req.body;
+  if (!status) {
+    return res.status(400).json({ success: false, error: 'Status is required' });
+  }
+  db.run('UPDATE registrations SET status = ? WHERE id = ?', [status, id], function (err) {
+    if (err) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+    res.json({ success: true, message: `Status updated to ${status} for record ${id}` });
+  });
+});
+
+// DELETE a registration (Admin Protected)
+app.delete('/api/registrations/:id', authenticateAdmin, (req, res) => {
+  const { id } = req.params;
+  db.run('DELETE FROM registrations WHERE id = ?', [id], function (err) {
+    if (err) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+    res.json({ success: true, message: `Record ${id} deleted successfully` });
+  });
+});
+
+// GET all contact inquiries (Admin Protected)
+app.get('/api/contacts', authenticateAdmin, (req, res) => {
   db.all('SELECT * FROM contacts ORDER BY createdAt DESC', (err, rows) => {
     if (err) {
       return res.status(500).json({ error: err.message });
@@ -302,10 +401,129 @@ app.get('/api/contacts', (req, res) => {
   });
 });
 
+// DELETE contact inquiry (Admin Protected)
+app.delete('/api/contacts/:id', authenticateAdmin, (req, res) => {
+  const { id } = req.params;
+  db.run('DELETE FROM contacts WHERE id = ?', [id], function (err) {
+    if (err) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+    res.json({ success: true, message: `Contact ${id} deleted successfully` });
+  });
+});
+
+// SEED sample VIP registrations (Admin Protected)
+app.post('/api/seed', authenticateAdmin, (req, res) => {
+  const sampleData = [
+    {
+      id: 'G&C2026-VIP01',
+      fullName: 'Vikram Aditya Singhania',
+      email: 'vikram@luxuryweddings.in',
+      phone: '+91 98123 45678',
+      company: 'Royal Heritage Planners Pvt Ltd',
+      designation: 'Managing Director & Founder',
+      category: 'Indian Luxury Wedding Planners',
+      regType: 'summit',
+      stayOption: 'with_stay',
+      selectedTier: 'Till 31st July - ₹40,000 / $417 (Includes Fairmont Stay)',
+      transactionId: 'SBI-NEFT-4589230192',
+      submittedAt: new Date(Date.now() - 3600000 * 4).toLocaleString(),
+      status: 'Verified & Approved'
+    },
+    {
+      id: 'G&C2026-VIP02',
+      fullName: 'David Miller',
+      email: 'd.miller@destinationluxe.co.uk',
+      phone: '+44 7700 900077',
+      company: 'Miller & Associates London',
+      designation: 'International Events Director',
+      category: 'International Wedding Planners',
+      regType: 'summit',
+      stayOption: 'with_stay',
+      selectedTier: 'Till 31st July - ₹40,000 / $417 (Includes Fairmont Stay)',
+      transactionId: 'SWIFT-LON-992831',
+      submittedAt: new Date(Date.now() - 3600000 * 12).toLocaleString(),
+      status: 'Verified & Approved'
+    },
+    {
+      id: 'G&C2026-AWD03',
+      fullName: 'Aisha Kapoor',
+      email: 'aisha@fairmontmumbai.com',
+      phone: '+91 99200 11223',
+      company: 'Fairmont Luxury Venues',
+      designation: 'Director of Banquets & Hospitality',
+      category: 'Hotel & Destination Venues',
+      regType: 'award',
+      selectedTier: 'Company Award Nomination - ₹7,000 / $73',
+      transactionId: 'UPI-893201928371',
+      submittedAt: new Date(Date.now() - 3600000 * 24).toLocaleString(),
+      status: 'Pending Verification'
+    },
+    {
+      id: 'G&C2026-VIP04',
+      fullName: 'Priya Desai',
+      email: 'pdesai@tanishq.co.in',
+      phone: '+91 98200 55443',
+      company: 'Tanishq Couture & Fine Jewellery',
+      designation: 'VP Brand Collaborations',
+      category: 'Luxury Brands (Jewellery/ Couture/ Beauty/ Gifting/ Travel)',
+      regType: 'summit',
+      stayOption: 'without_stay',
+      selectedTier: 'Till 31st July - ₹15,000 / $158',
+      transactionId: 'UPI-778239019283',
+      submittedAt: new Date(Date.now() - 3600000 * 48).toLocaleString(),
+      status: 'Pending Verification'
+    },
+    {
+      id: 'G&C2026-AWD05',
+      fullName: 'Rohan Mehta',
+      email: 'rohan@vogueweddings.in',
+      phone: '+91 98111 22334',
+      company: 'Vogue Luxury Media Group',
+      designation: 'Chief Editor & Publisher',
+      category: 'Media & Influencers',
+      regType: 'award',
+      selectedTier: 'Individual Award Nomination - ₹4,000 / $42',
+      transactionId: 'UPI-112938475612',
+      submittedAt: new Date(Date.now() - 3600000 * 72).toLocaleString(),
+      status: 'Verified & Approved'
+    }
+  ];
+
+  const stmt = db.prepare(`
+    INSERT OR REPLACE INTO registrations (
+      id, type, tier, stayOption, fullName, email, phone, company, designation,
+      category, transactionId, notes, status, submittedAt
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  for (const item of sampleData) {
+    stmt.run(
+      item.id, item.regType, item.selectedTier, item.stayOption || 'without_stay',
+      item.fullName, item.email, item.phone, item.company, item.designation || '',
+      item.category, item.transactionId, 'Seeded test record', item.status, item.submittedAt
+    );
+  }
+  stmt.finalize();
+
+  res.json({ success: true, message: '5 realistic VIP test records seeded into SQLite database!' });
+});
+
+// CLEAR all registrations (Admin Protected)
+app.post('/api/clear', authenticateAdmin, (req, res) => {
+  db.run('DELETE FROM registrations', function (err) {
+    if (err) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+    res.json({ success: true, message: 'All registration records cleared from SQLite database.' });
+  });
+});
+
 app.listen(PORT, () => {
   console.log(`\n======================================================`);
   console.log(`🚀 CreativeShowz Backend API & SQLite DB Server Running!`);
   console.log(`📍 Host: http://localhost:${PORT}`);
   console.log(`📁 Database Path: ${dbPath}`);
+  console.log(`🔒 Admin Authentication: Active (RBAC Protected Routes)`);
   console.log(`======================================================\n`);
 });

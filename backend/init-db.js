@@ -19,6 +19,16 @@ const db = new sqlite3.Database(dbPath, (err) => {
 });
 
 db.serialize(() => {
+  // Create Admins Table
+  db.run(`
+    CREATE TABLE IF NOT EXISTS admins (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      username TEXT UNIQUE NOT NULL,
+      password TEXT NOT NULL,
+      role TEXT NOT NULL
+    )
+  `);
+
   // Create Events Table
   db.run(`
     CREATE TABLE IF NOT EXISTS events (
@@ -72,6 +82,25 @@ db.serialize(() => {
       createdAt TEXT
     )
   `);
+
+  // Seed Admins Table
+  db.get(`SELECT COUNT(*) as count FROM admins`, (err, row) => {
+    if (!err && row && row.count === 0) {
+      console.log('[Database Initialization] Seeding authorized admin accounts...');
+      const stmt = db.prepare(`INSERT OR REPLACE INTO admins (username, password, role) VALUES (?, ?, ?)`);
+      const defaultAdmins = [
+        { username: 'admin@creativeshowz.com', password: 'Glamour2026!', role: 'Super Admin' },
+        { username: 'admin', password: 'admin123', role: 'Super Admin' },
+        { username: 'finance@creativeshowz.com', password: 'Finance2026!', role: 'Finance Verification Officer' },
+        { username: 'desk@creativeshowz.com', password: 'Desk2026!', role: 'Registration Desk Coordinator' }
+      ];
+      for (const adm of defaultAdmins) {
+        stmt.run(adm.username.toLowerCase(), adm.password, adm.role);
+      }
+      stmt.finalize();
+      console.log('[Database Initialization] Authorized admin accounts seeded.');
+    }
+  });
 
   // Check and Seed Events Table
   db.get(`SELECT COUNT(*) as count FROM events`, (err, row) => {
